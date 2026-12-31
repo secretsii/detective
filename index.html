@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detektif Cinta</title>
+<meta name="claude:search" content="A romantic detective game for the phone. The player hunts for clues with a magnifying glass, mends a torn photo, matches fingerprints, questions witnesses, ties photos together with red thread and unlocks a love letter. It looks like a dark detective board of old newspapers with a paper poster, black and white polaroids, steel pins and red string, made from real object photos.">
+<script>
+/* ============================================================
+   BAGIAN YANG BOLEH KAMU UBAH
+   Tulisan ada di antara tanda ` ... `  Jangan hapus tanda itu.
+   ============================================================ */
+const NAMA = `minju`;                    // namamu, muncul di judul kasus
+
+const BUKTI = [                          // 5 barang bukti. Kode surat = kelima angka, berurutan
+  { foto:'images/bukti-1.png', nama:`Train ticket`,   angka:1, cerita:`Sample: our first trip together. You pretended to read the timetable, but you kept peeking at me.` },
+  { foto:'images/bukti-2.png', nama:`Rose`,  angka:4, cerita:`Sample: the first flower you gave me. You said it was "just on the way home", but the flower shop was in the other direction.` },
+  { foto:'images/bukti-3.png', nama:`Apple`,    angka:0, cerita:`Sample: you gave me the bigger half and said you weren't hungry. Your stomach growled and gave you away.` },
+  { foto:'images/bukti-4.png', nama:`Book`, angka:2, cerita:`Sample: you borrowed it just to have a reason to see me again. The bookmark never moved past page one.` },
+  { foto:'images/bukti-5.png', nama:`Cap`,         angka:5, cerita:`Sample: you said you lost it. It was found in my room, still smelling like you. I have no further comment.` }
+];
+
+const FOTO = [                           // 6 foto kalian di papan, dari yang paling lama
+  { foto:'images/foto-1.jpg', tulisan:`first hello` },
+  { foto:'images/foto-2.jpg', tulisan:`first date` },
+  { foto:'images/foto-3.jpg', tulisan:`sweet tooth` },
+  { foto:'images/foto-4.jpg', tulisan:`beach day` },
+  { foto:'images/foto-5.jpg', tulisan:`flowers!` },
+  { foto:'images/foto-6.jpg', tulisan:`officially us` }
+];
+
+const SAKSI = [                          // benar:true = jawaban yang membuat saksi bicara
+  { foto:'images/saksi-1.jpg', nama:`Wonyoung, chatty witness`, kata:`Finally, someone asked! Okay, sit down, this is going to take a while`, pilihan:[
+      { t:`Offer her a snack and listen`, balas:`You're so sweet! Okay, so, the thief smiles at their phone. A LOT. Like, all day. It's embarrassing`, benar:true },
+      { t:`Ask her to keep it short`, balas:`Short? SHORT? I haven't even finished the intro! Try something else` },
+      { t:`Pretend to take notes:`, balas:`You didn't write anything down. I was talking for ten minutes! Try something else.` } ] },
+  { foto:'images/saksi-2.jpg', nama:`Giselle, suspicious witness`, kata:`Why are you asking me? Who sent you? Where were YOU that night?`, pilihan:[
+      { t:`Show her your detective badge`, balas:`Hmm. Looks printed at home. Next` },
+      { t:`Ask what she noticed`, balas:`Fine. The thief wears a hoodie that somebody never got back. I've been watching that hoodie for months.`, benar:true },
+      { t:`Tell her to trust you`, balas:`That's exactly what a thief would say` } ] },
+  { foto:'images/saksi-3.jpg', nama:`Ni-Ki, silent witness`, kata:`...`, pilihan:[
+      { t:`Ask again, louder`, balas:`...(He put his headphones on.)` },
+      { t:`Read the law out loud`, balas:`... (Fell asleep.)` },
+      { t:`Sit quietly next to him`, balas:`... thanks. Okay. The thief is holding this phone right now.`, benar:true } ] }
+];
+
+const PELAKU = {
+  foto:'images/foto-pelaku.jpg',
+  nama:`It's you!`,
+  tuduhan:[`Stealing ${NAMA}'s heart`, `Being too cute in public`, `Causing repeated butterflies`],
+  hukuman:`a lifetime with me`
+};
+
+const LETTER_JUDUL = `To my favourite thief,`;   // isi surat. Baris kosong = paragraf baru
+const LETTER = `
+Congratulations, the case is closed.
+
+So... you actually solved it. You're reading this now, and honestly, I'm a little nervous, because I'm not that good at saying these things out loud. I made this whole thing because every time I try to tell you how I feel, the words get stuck and I end up laughing or changing the subject.
+
+TBut I think about you a lot, more than I ever admit. Sometimes I'm just doing something ordinary and you cross my mind, and suddenly my day feels lighter. I don't know if you realize how much you mean to me, or how safe I feel just being myself around you.
+
+Maybe I don't say it enough, and I'm sorry for that. So let me say it here, properly, without hiding behind a joke or a riddle: I love you. I really, really love you. That's all I wanted to tell you from the very beginning.
+`;
+const LETTER_TTD = `Love, Yours`;
+/* ================= AKHIR BAGIAN YANG BOLEH DIUBAH ================= */
+</script>
+<style>
+@font-face{font-family:HL;src:url(assets/archivo-black.woff2) format("woff2")}
+@font-face{font-family:SL;src:url(assets/bevan.woff2) format("woff2")}
+@font-face{font-family:Nt;src:url(assets/gaegu.woff2) format("woff2")}
+@font-face{font-family:Mk;src:url(assets/covered-by-your-grace.woff2) format("woff2")}
+@font-face{font-family:Surat;src:url(assets/nanum-pen-script.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17110d}
+:root{--u:min(1vw,.6vh);--ink:#1b1613;--red:#a3131a;--bay:drop-shadow(0 calc(.2*var(--u)) calc(.25*var(--u)) #0009) drop-shadow(calc(.7*var(--u)) calc(1.4*var(--u)) calc(1.5*var(--u)) #0009);color-scheme:light}
+@supports(height:1dvh){:root{--u:min(1vw,.6dvh)}}
+body{font:max(15px,calc(4.6*var(--u)))/1.2 Nt,"Comic Sans MS",cursive;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffd9a0;outline-offset:3px}
+img{display:block;width:100%;pointer-events:none;-webkit-user-drag:none}
+/* papan berlapis koran lama, disinari dari atas */
+#latar{position:fixed;inset:0;overflow:hidden;background:var(--papan) 30% 20%/max(118vw,calc(300*var(--u))) auto}
+#latar::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse calc(176*var(--u)) calc(111*var(--u)) at 50% 0,#ffb86099,#0000 70%),radial-gradient(ellipse 80% 85% at 50% 45%,#0000 40%,#000c)}
+#sisi{position:absolute;left:calc(50% - 50*var(--u));top:0;bottom:0;margin:auto;width:calc(100*var(--u));height:calc(160*var(--u))}
+#sisi>div{transition:translate .9s cubic-bezier(.3,.8,.3,1),opacity .9s}#sisi .tl,.hp .blk .tl{z-index:0}.dalam #sisi>div{opacity:.8}.jelas #sisi>div{opacity:1!important}
+@media(min-aspect-ratio:3/2){.dalam .ki{translate:calc(-16*var(--u)) 0}.dalam .ka{translate:calc(16*var(--u)) 0}}
+@media(max-aspect-ratio:5/4){.lebar{display:none!important}}@media(min-aspect-ratio:5/4){.hp{display:none!important}}
+#s.turun>.a,#s.turun>.pin{translate:0 var(--dy)}#s.turun>.judul{translate:0 calc(var(--dy)*.6)}
+#s{position:fixed;inset:0;margin:auto;width:calc(100*var(--u));overflow:visible;animation:muncul .5s both}
+@keyframes muncul{from{opacity:0}}
+.a{position:absolute}
+/* kertas */
+/* gambar kertas dan bayangannya ada di lapisan sendiri (::before). Tulisan tidak pernah kena filter, masker, atau blend */
+:where(.poster,.kartu,.hitam,.tbl){position:relative}.poster,.kartu,.hitam,.tbl,#srt{isolation:isolate}
+.poster::before,.kartu::before,.hitam::before,.tbl::before,#srt::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--kr,var(--poster)) center/100% 100% no-repeat;filter:var(--bay)}
+.poster,.kartu,.hitam{padding:calc(3*var(--u))}
+.kartu{--kr:var(--kartu)}.hitam{--kr:var(--hitam)}.kartu.pj{--kr:var(--kartu-p)}#srt{--kr:var(--surat)}
+.hl{display:block;font:1em/.9 HL,Impact,sans-serif;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap;padding:.03em .05em}
+.tinta{mix-blend-mode:multiply}
+.bar{display:block;color:#f1ebde;background:var(--ink);font:calc(3*var(--u))/1 SL,serif;text-transform:uppercase;letter-spacing:.06em;padding:calc(1.4*var(--u)) 0 calc(1.2*var(--u));text-align:center}
+.mk{font-family:Mk,cursive;color:var(--red);line-height:1}
+.hp>.pin,.lebar>.pin{z-index:6}.hp>.tl,#map>.lebar>.tl{z-index:5}
+.pin{position:absolute;width:calc(6.4*var(--u));height:calc(6.4*var(--u));margin:calc(-3.2*var(--u)) 0 0 calc(-3.2*var(--u));background:var(--paku) center/contain no-repeat;filter:drop-shadow(calc(.7*var(--u)) calc(1.3*var(--u)) calc(.6*var(--u)) #000c);pointer-events:none;z-index:4}
+.judul{position:absolute;left:0;right:0;top:calc(5*var(--u));text-align:center;pointer-events:none;z-index:7}
+.judul .kartu{position:relative;display:inline-block;padding:calc(4.4*var(--u)) calc(9*var(--u)) calc(3.6*var(--u));rotate:-1deg}.judul p{margin-top:calc(1*var(--u));line-height:1.1}
+.tbl{display:inline-block;--kr:var(--merah);color:#fff;padding:calc(3*var(--u)) calc(5.4*var(--u));font:max(14px,calc(3.8*var(--u)))/1.05 SL,serif;letter-spacing:.02em;min-height:46px;text-align:center;rotate:-1.2deg;transition:scale .15s}
+.tbl.g{animation:ajak 2.6s infinite}@keyframes ajak{0%,78%,100%{rotate:-1.2deg}84%{rotate:1.6deg}90%{rotate:-2.6deg}95%{rotate:.8deg}}
+.tbl:active{scale:.95}.tbl.b{--kr:var(--kartu-p);color:var(--ink);font:max(15px,calc(4.6*var(--u)))/1.1 Nt,cursive}
+.polaroid{aspect-ratio:.8135}.sus .polaroid{position:relative;width:100%}
+.polaroid::after{content:"";position:absolute;inset:0;background:var(--polaroid) center/100% 100%;filter:var(--bay)}
+.polaroid>i{position:absolute;left:5%;right:5%;top:4.5%;bottom:20.6%;background:#222 center/cover}
+.polaroid>i::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,#ffffff2e,#fff0 38%,#fff0 62%,#ffffff14);box-shadow:inset 0 0 calc(1.2*var(--u)) #0009}
+.polaroid p{position:absolute;left:0;right:0;bottom:0;height:20%;display:grid;place-items:center;text-align:center;line-height:1;white-space:nowrap;font-family:Mk,cursive;color:var(--ink);z-index:2}
+.bw{filter:grayscale(1) contrast(1.08) brightness(.92);transition:filter 1.4s}.warna .bw,.sdh .bw{filter:none}
+.kabur{filter:grayscale(1) contrast(1.15) brightness(.62) blur(calc(1.1*var(--u)));position:absolute!important;inset:-4%}
+.kabur,.tanya{transition:filter 1.6s,opacity 1s}.jelas .kabur{filter:none}.jelas .tanya{opacity:0}
+.tanya{position:absolute;inset:0;display:grid;place-items:center;font:calc(17*var(--u))/1 Mk,cursive;color:#b0151b;rotate:-9deg;z-index:1}
+.cap{color:var(--red);border:calc(1*var(--u)) double;border-width:calc(1.5*var(--u));padding:calc(1.6*var(--u)) calc(3*var(--u));font:calc(5.4*var(--u))/1 SL,serif;text-transform:uppercase;white-space:nowrap;text-align:center;}
+.goyang{animation:goyang .4s!important}@keyframes goyang{20%,60%{translate:calc(-1.8*var(--u)) 0}40%,80%{translate:calc(1.8*var(--u)) 0}}
+.ayun{transform-origin:50% 0;animation:ayun 4.6s ease-in-out infinite alternate}@keyframes ayun{from{rotate:-1.3deg}to{rotate:1.3deg}}
+#m{position:fixed;inset:0;display:none;place-items:center;background:#0b0705d1;z-index:50}#m.on{display:grid;animation:muncul .25s both}
+#m .lbr{position:relative;width:calc(78*var(--u));padding:calc(9*var(--u)) calc(8*var(--u)) calc(7*var(--u));text-align:center;rotate:-1deg;animation:naik .4s cubic-bezier(.3,1.3,.5,1) both}@keyframes naik{from{transform:translateY(12%) rotate(5deg) scale(.88)}}
+h2{font:calc(5.8*var(--u))/.95 HL,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
+/* 1 berkas */
+#map{left:0;width:calc(100*var(--u));height:calc(160*var(--u));transform-origin:50% 52%;transition:transform 1.1s cubic-bezier(.6,0,.9,.6),opacity .5s .6s}
+#map.buka{transform:scale(3.4);opacity:0}
+#stp{width:calc(35*var(--u));left:calc(47*var(--u));top:calc(96*var(--u));z-index:7;transition:transform .28s}
+#pk{left:calc(31*var(--u));top:calc(131*var(--u));width:calc(38*var(--u));padding:calc(3*var(--u)) 0;text-align:center;rotate:-3deg;z-index:6}
+#kr0{left:0;right:0;margin:auto;width:max-content;display:flex;gap:calc(3*var(--u));top:calc(149*var(--u));color:#efe5d2;padding:calc(1.5*var(--u)) calc(3*var(--u));font-size:max(14px,calc(3.8*var(--u)));z-index:6}#kr0 button{text-decoration:underline;text-shadow:0 1px 3px #000}
+@media(min-aspect-ratio:5/4){#stp{width:calc(40*var(--u));left:calc(70*var(--u));top:calc(120*var(--u))}#pk{left:calc(12*var(--u));top:calc(138*var(--u))}#kr0{right:auto;left:calc(118*var(--u));top:calc(152*var(--u))}#map #cp{top:calc(115*var(--u))!important;left:calc(9*var(--u))!important}}
+.sus{position:absolute;width:calc(28*var(--u))}.sus .polaroid{rotate:var(--r)}
+.sus p{font-size:calc(5.4*var(--u))}
+/* 2 meja */
+#meja,.klon{position:absolute;inset:0}#meja{touch-action:none;cursor:grab}
+.brg{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));filter:var(--bay)}
+#meja .brg img{filter:brightness(.93)}
+.brg .sj{display:none}.klon .brg .sj{display:block;position:absolute;left:50%;top:50%;height:calc(11*var(--u));width:auto;transform:translate(-50%,-50%) rotate(var(--sr));filter:drop-shadow(0 0 .6px #fff) drop-shadow(0 0 1px #fff)}
+.dpt{opacity:.2}
+#lensa{position:absolute;width:0;height:0;pointer-events:none;z-index:5}
+#lensa::before{content:"";position:absolute;width:calc(90*var(--u));height:calc(90*var(--u));left:calc(-45*var(--u));top:calc(-45*var(--u));background:radial-gradient(#ffcf8a26 30%,#0000 68%);mix-blend-mode:screen}
+#kc{position:absolute;overflow:hidden;border-radius:50%;width:calc(41*var(--u));height:calc(41*var(--u));left:calc(-20.5*var(--u));top:calc(-20.5*var(--u));background:#4a2f20}
+.klon::before{content:"";position:absolute;inset:-20%;background:var(--papan) center/calc(230*var(--u));filter:brightness(1.9)}
+.klon{transform-origin:0 0}
+#kf{position:absolute;width:calc(83*var(--u));left:calc(-23.83*var(--u));top:calc(-25.47*var(--u));transform-origin:28.71% 50%;transform:rotate(48deg);filter:drop-shadow(0 calc(1*var(--u)) calc(1.6*var(--u)) #000c)}
+.laci{position:absolute;left:calc(1*var(--u));right:calc(1*var(--u));bottom:calc(1.5*var(--u));padding:calc(2.4*var(--u)) calc(4*var(--u)) calc(3.6*var(--u));text-align:center;z-index:8}
+.slot{display:flex;justify-content:space-between;gap:calc(1.6*var(--u))}
+.slot>div{flex:1;height:calc(16*var(--u));display:grid;place-items:center;border:calc(.3*var(--u)) dashed #1b161399;font:calc(8*var(--u))/1 Mk;color:var(--red)}
+.slot img{width:auto;max-width:calc(14*var(--u));max-height:calc(13*var(--u))}
+.ket{min-height:calc(15*var(--u));display:grid;place-items:center;padding-bottom:calc(1.4*var(--u))}
+/* 3a sobek */
+.kp{position:absolute;touch-action:none;cursor:grab;transition:transform .25s;filter:var(--bay)}
+.kp.tarik{transition:none;z-index:9}.kp.pas{filter:none;pointer-events:none}
+.kp div,.kp i{position:absolute;inset:0}.kp i{background:center/cover}
+/* 3c saksi */
+.pil{display:grid;gap:calc(1.4*var(--u))}.pil .tbl:nth-child(1){margin-right:calc(12*var(--u))}.pil .tbl:nth-child(2){margin-left:calc(12*var(--u));rotate:1.2deg}.pil .tbl:nth-child(3){margin:0 calc(7*var(--u)) 0 calc(5*var(--u))}
+.pil .tbl:only-child{margin:0 calc(8*var(--u))}
+.bicara{min-height:calc(22*var(--u));display:grid;place-items:center;text-align:center;padding:calc(3*var(--u)) calc(10*var(--u))}
+/* 4 papan */
+.fp{position:absolute;width:calc(24.5*var(--u));transform:rotate(var(--r)) translateX(-50%);font-size:calc(4.5*var(--u));transform-origin:0 0;animation:ayun 3.8s ease-in-out infinite alternate;animation-delay:var(--w)}
+.no{position:absolute;left:0;right:0;bottom:0;height:20%;display:grid;place-items:center;font:calc(5.6*var(--u))/1 Mk,cursive;color:var(--ink);z-index:2}
+.sdh .no{color:var(--red)}
+.tl{position:absolute;height:calc(1.5*var(--u));margin-top:calc(-.75*var(--u));background:var(--benang) 0 50%/auto 100%;transform-origin:0 50%;pointer-events:none;z-index:3;filter:drop-shadow(calc(.4*var(--u)) calc(1*var(--u)) calc(.5*var(--u)) #000a)}
+/* 6 amplop */
+#amp{width:calc(84*var(--u));left:calc(8*var(--u));filter:var(--bay) brightness(.92);rotate:-2deg}
+#ttp{position:absolute;left:0;width:100%;bottom:99.4%;transform-origin:50% 100%;transform:perspective(calc(260*var(--u))) rotateX(180deg);transition:transform .9s}
+#isi{position:absolute;left:5%;right:5%;top:4%;height:90%;transition:opacity .2s;background:var(--surat) center/110% 110%}
+#gb{transition:transform .9s cubic-bezier(.5,0,.9,.5),opacity .6s .3s}
+.lepas #gb{transform:translateY(calc(120*var(--u))) rotate(38deg);opacity:0}
+.terbuka #ttp{transform:perspective(calc(260*var(--u))) rotateX(0)}
+.roda{display:flex;justify-content:center;gap:calc(1.6*var(--u))}
+.roda div{width:calc(15*var(--u));display:grid;justify-items:center}
+.roda button{width:100%;height:calc(10*var(--u));min-height:36px;display:grid;place-items:center}
+.roda output{width:100%;height:calc(16*var(--u));display:grid;place-items:center;font:calc(7*var(--u))/1 HL;color:#f0eadc;background:linear-gradient(#0b0908,#4a423b 42%,#5a5149 50%,#3a332e 60%,#0b0908);border-radius:calc(.8*var(--u));box-shadow:inset 0 0 0 calc(.3*var(--u)) #0008,0 calc(.3*var(--u)) calc(.6*var(--u)) #0007}
+svg.i{width:calc(6*var(--u));height:calc(6*var(--u))}
+.link{text-decoration:underline;padding:calc(2.4*var(--u));min-height:40px}
+.redup::before{filter:brightness(.72)!important}
+/* 7 surat */
+#srt{left:calc(2*var(--u));right:calc(2*var(--u));top:calc(9*var(--u));bottom:calc(23*var(--u));rotate:-.7deg}
+#srt>div:first-child{position:absolute;inset:calc(13*var(--u)) calc(9*var(--u)) calc(11*var(--u)) calc(10*var(--u));font:max(19px,calc(5.3*var(--u)))/1.3 Surat,cursive;color:#2a1c12;overflow:hidden}
+#srt p{margin-bottom:.6em}#srt .j{font:1.45em/1 Mk,cursive;color:var(--red);margin-bottom:.5em}
+.lv{display:flex;gap:calc(1.2*var(--u));align-items:center}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-iteration-count:1!important}}
+.tinta{filter:grayscale(1) brightness(.35);transition:filter .5s}
+.cocok .tinta{filter:none}
+</style></head><body><div id="latar" aria-hidden="true"></div><main id="s"></main><div id="m" role="dialog" aria-modal="true"></div>
+<script>
+{
+const G={papan:'assets/papan.webp',merah:'assets/merah.webp',polaroid:'assets/polaroid.webp',benang:'assets/benang.webp',poster:'assets/poster.webp',kartu:'assets/kartu.webp',hitam:'assets/hitam.webp','kartu-p':'assets/kartu-p.webp',surat:'assets/surat.webp',paku:'assets/paku.webp',kaca:'assets/kaca.webp',gembok:'assets/gembok.webp',amplop:'assets/amplop.webp',tutup:'assets/amplop-tutup.webp',stempel:'assets/stempel.webp',lencana:'assets/lencana.webp',buku:'assets/buku.webp',segel:'assets/segel.webp',s1:'assets/sidik-1.webp',s2:'assets/sidik-2.webp',s3:'assets/sidik-3.webp',s4:'assets/sidik-4.webp',sobek:'images/foto-sobek.jpg'};
+for(const k of['papan','merah','polaroid','benang','poster','kartu','hitam','kartu-p','surat','paku'])document.documentElement.style.setProperty('--'+k,`url("${G[k]}")`);
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],S=$('#s'),Mo=$('#m');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const U=()=>S.clientWidth/100,H=()=>S.clientHeight/U();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const hati=(c='#a3131a')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg>`;
+const goyang=e=>{e.classList.remove('goyang');void e.offsetWidth;e.classList.add('goyang')};
+/* huruf besar koran, ukurannya dipaskan ke lebar w (satuan u) */
+const uk=document.createElement('canvas').getContext('2d');
+const hl=(t,w,max=99)=>{uk.font='100px HL,Impact,sans-serif';const T=String(t).toUpperCase(),l=uk.measureText(T).width/100-.045*T.length+.12;return`<span class="hl" style="font-size:calc(${Math.min(max,w/l).toFixed(2)}*var(--u))">${esc(t)}</span>`};
+const benang=(a,b,x='')=>`<div class="tl" ${x} style="left:calc(${a[0]}*var(--u));top:calc(${a[1]}*var(--u));width:calc(${Math.hypot(b[0]-a[0],b[1]-a[1]).toFixed(2)}*var(--u));rotate:${(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(2)}deg"></div>`;
+const pin=(x,y)=>`<div class="pin" style="left:${x};top:${y}"></div>`,px=(x,y)=>pin(`calc(${x}*var(--u))`,`calc(${y}*var(--u))`);
+const judul=(a,b)=>`<div class="judul"><div class="kartu pj"><div role="heading" aria-level="1" style="display:grid;justify-items:center">${hl(a,50,7)}</div><p id="pj" aria-live="polite">${b}</p>${pin('4.5%','26%')}${pin('95.5%','22%')}</div></div>`;
+const sus=(f,n,x,y,r,w=28)=>`<div class="sus ayun" style="left:calc(${x-w/2}*var(--u));top:calc(${y}*var(--u));width:calc(${w}*var(--u));animation-delay:-${(x*7+y)%5}s"><div class="polaroid" style="--r:${r}deg;transform-origin:50% 0"><i style="overflow:hidden"><i class="kabur" style="background:url('${f}') center/cover"></i><span class="tanya" style="font-size:calc(${w*.62}*var(--u))">?</span></i><p style="font-size:calc(${w*.2}*var(--u))">${n}</p></div></div>`;
+const buka=h=>{Mo.innerHTML=`<div class="lbr poster">${pin('50%','0')}${h}</div>`;Mo.className='on';$('button',Mo)?.focus({preventScroll:true})},tutup=()=>{Mo.className='';Mo.innerHTML=''};
+const KODE=BUKTI.map(b=>b.angka).join('');
+let simpan={l:0,b:[]};try{simpan=Object.assign(simpan,JSON.parse(localStorage.getItem('detektif-cinta')||'{}'))}catch{}
+const catat=()=>{try{localStorage.setItem('detektif-cinta',JSON.stringify(simpan))}catch{}};
+const L=[berkas,meja,sobek,sidik,saksi,papan,pelaku,amplop,surat];
+let lanjut=null;   /* halaman selalu dibuka dari depan. Kemajuan terakhir bisa dilanjutkan lewat tautan kecil */
+function ke(n){if(n)lanjut=null;document.body.classList.toggle('jelas',n>5);document.body.classList.toggle('dalam',n>0);simpan.l=n;if(n)catat();tutup();S.className='';S.style.animation='none';void S.offsetWidth;S.style.animation='';S.innerHTML='';S.style.setProperty('--dy',`calc(${Math.max(0,(H()-168)*.42).toFixed(1)}*var(--u))`);S.onpointerdown=S.onpointermove=S.onpointerup=S.onpointercancel=null;L[n]()}
+
+/* empat foto tersangka di kiri dan kanan, hanya di layar lebar. Terungkap setelah kasusnya terpecahkan */
+const PS=[[-17,24.5,-6,44],[117,22,6,44],[-26,89,5,41.5],[127.5,88,-5,42.5]];
+$('#latar').innerHTML=`<div id="sisi" class="lebar">${[[0,2],[1,3]].map((g,k)=>`<div class="${k?'ka':'ki'}">${benang(PS[g[0]],PS[g[1]])}${g.map(i=>sus(FOTO[[1,3,2,5][i]].foto,'suspect '+(i+1),...PS[i])+px(PS[i][0],PS[i][1])).join('')}</div>`).join('')}</div>`;
+
+/* 1. berkas kasus */
+function berkas(){
+  const n=esc(NAMA),PH=[[14,4,-6,32],[86,2,6,32],[16,103,5,30],[84,101,-5,30]];
+  /* poster: k = skala, supaya isinya sama di HP dan layar lebar */
+  const poster=(cls,x,y,k)=>{const c=v=>`calc(${(v*k).toFixed(2)}*var(--u))`;return`<div class="a poster ${cls}" style="left:${c(0)};margin-left:${`calc(${x}*var(--u))`};top:calc(${y}*var(--u));width:${c(92)};height:${c(130)};padding:0;rotate:2deg;text-align:center;z-index:4">
+    <div role="heading" aria-level="1" aria-label="Who stole ${n}'s heart?" style="padding-top:${c(16)};display:grid;justify-items:center;gap:${c(1)}">${hl('Who stole',62*k)}${hl(NAMA+"'s",62*k,15*k)}${hl('heart?',62*k)}</div>
+    <span class="bar" style="margin:${c(7)} ${c(8.5)} ${c(3)};font-size:${c(3.9)}">★ Case no. 001 ★</span>
+    <div style="margin:0 ${c(8.5)};height:${c(43)};border:calc(.6*var(--u)) solid var(--ink);display:grid;place-items:center;font:${c(29)}/1 SL">?</div></div>`};
+  S.innerHTML=`<div id="map" class="a" style="top:0;bottom:0;margin:auto">
+    <div class="hp"><div class="blk">${benang(PH[0],PH[2])}${benang(PH[1],PH[3])}</div>${PH.map((p,i)=>sus(FOTO[[1,3,2,5][i]].foto,i<2?'&nbsp;':'suspect '+(i+1),...p)).join('')}${benang(PH[0],[50,16])}${benang([50,16],PH[1])}${PH.map(p=>px(p[0],p[1])).join('')}${px(50,16)}</div>
+    <div class="lebar">${benang(PS[0],[50,19])}${benang([50,19],PS[1])}${px(...PS[0])}${px(...PS[1])}${px(50,19)}</div>
+    ${poster('hp',19,13,.68)}${poster('lebar',4,16,1)}
+    <div id="cp" class="a cap" style="left:calc(24*var(--u));top:calc(87*var(--u));rotate:-9deg;opacity:0;z-index:5">Case accepted</div>
+    <button id="stp" class="a ayun" aria-label="Press the stamp to take the case"><img src="${G.stempel}" alt="" style="filter:drop-shadow(0 6px 8px #000a)"></button>
+    <p id="pk" class="a kartu">tap the stamp</p>
+    <div id="kr0" class="a">${lanjut?`<button id="lj0">continue my case</button>`:``}</div></div>`;
+  if(lanjut)$('#lj0').onclick=()=>{simpan=lanjut;ke(simpan.l)};
+  $('#stp').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;$('#pk').style.opacity=0;b.style.animation='none';b.style.transform='translate(-30%,-62%) rotate(-8deg)';await wait(300);b.style.transform='translate(-36%,-54%) rotate(-8deg) scale(.94)';await wait(160);$('#cp').style.opacity=1;goyang($('#map .poster'));await wait(140);b.style.transform='translate(18%,10%) rotate(10deg)';await wait(850);$('#map').classList.add('buka');await wait(1000);ke(1)};
+}
+
+/* 2. cari barang bukti */
+const POS=[[27,44,38,-8],[72,44,32,8],[28,86,43,14],[73,83,31,-6],[50,116,27,10]];
+const HIASAN=[['segel',88,62,20,14,`An old stamp. Cute, but not a clue.`],['buku',85,112,20,12,`A diary. It says your name a hundred times.`],['lencana',14,113,18,-12,`That's your own badge, Detective.`]];
+function meja(){
+  let pos={x:50,y:64},kena=null;const sy=()=>(H()-36)/132;
+  const brg=()=>HIASAN.map(([g,x,y,w,r])=>`<div class="brg" data-x="${x}" data-y="${y}" style="left:${x}%;width:calc(${w}*var(--u));--r:${r}deg"><img src="${G[g]}" alt=""></div>`).join('')+BUKTI.map((b,i)=>{const[x,y,w,r]=POS[i];return`<div class="brg bk${i} ${simpan.b.includes(i)?'dpt':''}" data-x="${x}" data-y="${y}" style="left:${x}%;width:calc(${w}*var(--u));--r:${r}deg;--sr:${-r+12}deg"><img src="${b.foto}" alt=""><img class="sj" src="${G.s1}" alt=""></div>`}).join('');
+  S.innerHTML=`<div id="meja">${brg()}</div>${judul('Find 5 clues','The real ones have fingerprints')}
+   <div id="lensa"><div id="kc"><div class="klon">${brg()}</div></div><img id="kf" src="${G.kaca}" alt=""></div>
+   <div class="laci poster"><div class="ket" id="ket" aria-live="polite"></div><div class="slot">${BUKTI.map((_,i)=>`<div id="sl${i}"></div>`).join('')}</div></div>`;
+  const m=$('#meja'),kl=$('.klon'),ln=$('#lensa'),Z=1.55;
+  const isi=()=>BUKTI.forEach((b,i)=>{$('#sl'+i).innerHTML=simpan.b.includes(i)?`<img src="${b.foto}" alt="${esc(b.nama)}">`:'<span aria-hidden="true">?</span>'});
+  const tata=()=>{for(const e of $$('.brg'))e.style.top=e.dataset.y*sy()*U()+'px';kl.style.width=S.clientWidth+'px';kl.style.height=S.clientHeight+'px';gerak()};
+  function gerak(){
+    const u=U();pos.x=Math.max(4,Math.min(96,pos.x));pos.y=Math.max(24,Math.min(H()-44,pos.y));
+    ln.style.transform=`translate(${pos.x*u}px,${pos.y*u}px)`;kl.style.transform=`translate(${20.5*u-pos.x*u*Z}px,${20.5*u-pos.y*u*Z}px) scale(${Z})`;
+    let d=15,k=null;const cek=(x,y,v)=>{const q=Math.hypot(x-pos.x,y*sy()-pos.y);if(q<d){d=q;k=v}};
+    POS.forEach((p,i)=>simpan.b.includes(i)||cek(p[0],p[1],i));HIASAN.forEach((h,i)=>cek(h[1],h[2],'h'+i));
+    if(k!==kena||!$('#ket').innerHTML){kena=k;const t=$('#ket');
+      if(typeof k=='number'){t.innerHTML='<button class="tbl">A fingerprint! Grab it</button>';$('button',t).onclick=()=>ambil(k)}
+      else t.textContent=k?HIASAN[+k.slice(1)][5]:simpan.b.length?`${simpan.b.length} of 5 clues found`:'Move the lens over the things here'}
+  }
+  function ambil(i){const b=BUKTI[i];buka(`<span class="bar">Exhibit no. ${i+1}</span><img src="${b.foto}" alt="" style="width:auto;max-width:70%;max-height:calc(44*var(--u));margin:calc(4*var(--u)) auto;filter:drop-shadow(0 5px 7px #0009)"><h2>${esc(b.nama)}</h2><p style="margin:calc(2*var(--u)) 0 calc(3*var(--u))">${esc(b.cerita)}</p><p>The number on the back:</p><p class="mk" style="font-size:calc(13*var(--u));margin:calc(1*var(--u)) 0 calc(2*var(--u))">${b.angka}</p><button class="tbl g">Keep it</button>`);
+    $('.tbl',Mo).onclick=()=>{simpan.b.push(i);catat();tutup();$$('.bk'+i).forEach(e=>e.classList.add('dpt'));isi();$('#ket').innerHTML='';kena=null;gerak();if(simpan.b.length==5)selesai()}}
+  function selesai(){$('#ket').innerHTML='<button class="tbl g">Got them all! To the lab</button>';$('#ket button').onclick=()=>ke(2);kena='x';m.onpointerdown=m.onpointermove=null}
+  let tr=null;const di=e=>{const r=S.getBoundingClientRect();return{x:(e.clientX-r.left)/U(),y:(e.clientY-r.top)/U()}};
+  m.onpointerdown=e=>{const p=di(e),dx=p.x-pos.x,dy=p.y-pos.y,s=(dx+dy)*.7071,t=(dy-dx)*.7071;try{m.setPointerCapture(e.pointerId)}catch{}
+    if(Math.hypot(dx,dy)<24||(s>0&&s<64&&Math.abs(t)<9)){tr={dx,dy}}else{ln.style.transition=kl.style.transition='transform .28s';pos=p;gerak();setTimeout(()=>{ln.style.transition=kl.style.transition=''},300);tr={dx:0,dy:0}}};
+  m.onpointermove=e=>{if(!tr||!e.buttons)return;const p=di(e);pos={x:p.x-tr.dx,y:p.y-tr.dy};gerak()};
+  m.onpointerup=m.onpointercancel=()=>tr=null;
+  m.tabIndex=0;m.setAttribute('aria-label','Table. Use the arrow keys to move the magnifying glass.');m.onkeydown=e=>{const v={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];if(v&&!$('#ket').textContent.includes('Got them')){e.preventDefault();pos.x+=v[0];pos.y+=v[1];gerak()}};
+  isi();tata();ulang=tata;if(simpan.b.length>=5)selesai();
+}
+let ulang=null;addEventListener('resize',()=>ulang&&$('#meja')&&ulang());
+
+/* 3a. foto sobek */
+function sobek(){
+  const FW=78,FH=62,X0=11,Y0=33,K=3,B=2;
+  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const tepi={};const garis=(a,b,key,lurus)=>{if(!tepi[key]){const P=[];for(let i=0;i<=9;i++){const t=i/9,j=lurus||i==0||i==9?0:1;P.push([a[0]+(b[0]-a[0])*t+(a[0]==b[0]?1:.3)*j*(rn()-.5)*6,a[1]+(b[1]-a[1])*t+(a[1]==b[1]?1:.3)*j*(rn()-.5)*7])}tepi[key]=P}return tepi[key]};
+  const V=(c,r)=>[c*100/K,r*100/B],pol=P=>`polygon(${P.map(p=>p[0].toFixed(2)+'% '+p[1].toFixed(2)+'%').join(',')})`;
+  const acak=[[22,2],[52,1],[80,2],[24,1],[50,2],[79,1]];let pas=0,h='';const kp=[];
+  for(let r=0;r<B;r++)for(let c=0;c<K;c++){
+    const P=[...garis(V(c,r),V(c+1,r),'h'+c+r,r==0),...garis(V(c+1,r),V(c+1,r+1),'v'+(c+1)+r,c==K-1),...[...garis(V(c,r+1),V(c+1,r+1),'h'+c+(r+1),r==B-1)].reverse(),...[...garis(V(c,r),V(c,r+1),'v'+c+r,c==0)].reverse()];
+    const cx=(c+.5)*100/K,cy=(r+.5)*100/B,Q=P.map(p=>[cx+(p[0]-cx)*(.955+rn()*.03),cy+(p[1]-cy)*(.95+rn()*.035)]);
+    kp.push({cx:cx/100*FW,cy:cy/100*FH});
+    h+=`<div class="kp" data-i="${kp.length-1}" tabindex="0" role="button" aria-label="Photo piece ${kp.length}" style="left:calc(${X0}*var(--u));top:calc(${Y0}*var(--u));width:calc(${FW}*var(--u));height:calc(${FH}*var(--u))"><div style="clip-path:${pol(P)};background:#f1eee7"></div><i class="bw" style="clip-path:${pol(Q)};background-image:var(--sobek)"></i></div>`}
+  S.innerHTML=judul('Fix the photo','Drag the torn pieces into the frame')+`<div class="a poster" style="left:calc(5*var(--u));top:calc(28.5*var(--u));width:calc(90*var(--u));height:calc(71*var(--u))"></div>${px(9,33)}${px(91,33)}<div class="a" style="left:calc(${X0}*var(--u));top:calc(${Y0}*var(--u));width:calc(${FW}*var(--u));height:calc(${FH}*var(--u));background:#1b161322;box-shadow:inset 0 0 0 calc(.5*var(--u)) #1b1613;display:grid;place-items:center"><span class="mk" style="font-size:calc(22*var(--u))">?</span></div>`+h+`<div id="lj" class="a" style="left:0;right:0;bottom:calc(14*var(--u));text-align:center"></div>`;
+  S.style.setProperty('--sobek',`url("${G.sobek}")`);
+  $$('.kp').forEach((e,i)=>{const k=kp[i],[ax,b]=acak[i],dy=b==1?Y0+FH+21:Math.min(H()-17,Y0+FH+54);k.x=ax-X0-k.cx;k.y=dy-Y0-k.cy;k.r=(rn()-.5)*26;
+    const set=()=>e.style.transform=`translate(calc(${k.x}*var(--u)),calc(${k.y}*var(--u))) rotate(${k.r}deg)`;e.style.transformOrigin=`${k.cx/FW*100}% ${k.cy/FH*100}%`;set();let t=null;
+    const kunci=()=>{k.x=k.y=k.r=0;e.classList.remove('tarik');e.classList.add('pas');e.tabIndex=-1;e.style.zIndex=1;set();if(++pas==6)setTimeout(()=>{S.classList.add('warna');$('#pj').textContent='Aww. Two suspects, caught cuddling!';$('#lj').innerHTML='<button class="tbl g">Check the fingerprints</button>';$('#lj button').onclick=()=>ke(3)},400)};
+    e.onpointerdown=v=>{if(k.r==0&&k.x==0)return;try{e.setPointerCapture(v.pointerId)}catch{}t={x:v.clientX/U()-k.x,y:v.clientY/U()-k.y};k.r=0;e.classList.add('tarik');set()};
+    e.onpointermove=v=>{if(!t)return;k.x=v.clientX/U()-t.x;k.y=v.clientY/U()-t.y;set()};
+    e.onpointerup=e.onpointercancel=()=>{if(!t)return;t=null;e.classList.remove('tarik');if(Math.hypot(k.x,k.y)<9)kunci();else{k.r=.01;set()}};
+    e.onkeydown=v=>{if(v.key=='Enter'||v.key==' '){v.preventDefault();if(!e.classList.contains('pas'))kunci()}}});
+}
+
+/* 3b. sidik jari */
+function sidik(){
+  const O=[['s2','The parking guy'],['s1','Whoever holds this phone'],['s3','The neighbour'],['s4','The barista']];
+  S.className='turun';S.innerHTML=judul('Whose print?','Which one matches the print on the clues?')+`<div class="a poster" style="left:calc(25*var(--u));top:calc(31*var(--u));width:calc(50*var(--u));height:calc(56*var(--u));rotate:-3deg"><img class="tinta" src="${G.s1}" alt="Fingerprint from the clues" style="height:80%;width:auto;margin:calc(1.5*var(--u)) auto 0"><p style="text-align:center;font-size:calc(4.4*var(--u));white-space:nowrap;line-height:1">found on the clues</p></div>
+  ${px(50,32)}<div class="a" style="left:calc(8*var(--u));right:calc(8*var(--u));top:calc(92*var(--u));display:grid;grid-template-columns:1fr 1fr;gap:calc(3.4*var(--u))">${O.map((o,i)=>`<button class="kartu" data-g="${o[0]}" style="height:calc(34*var(--u));position:relative;rotate:${[-3,2.5,2,-2.5][i]}deg;transition:scale .3s"><img class="tinta" src="${G[o[0]]}" alt="Suspect ${i+1}" style="height:79%;width:auto;margin:0 auto;rotate:${[8,-14,-6,12][i]}deg"><span style="display:block;white-space:nowrap;line-height:1;font-size:calc(4.2*var(--u))" data-n="${o[1]}">suspect ${i+1}</span>${pin('50%','0')}</button>`).join('')}</div>`;
+  $$('[data-g]').forEach(b=>b.onclick=()=>{if($('#m').className)return;const n=$('span',b);n.textContent=n.dataset.n;if(b.dataset.g!='s1'){goyang(b);$('#pj').textContent='Nope! Look closely at the swirls.';b.classList.add('redup');return}
+    b.style.scale=1.06;b.classList.add('cocok');b.style.zIndex=2;setTimeout(()=>{buka(`<p class="cap" style="display:inline-block;rotate:-4deg;margin:calc(3*var(--u)) 0">It\'s a match!</p><p style="margin:calc(3*var(--u)) 0 calc(5*var(--u))">This print belongs to whoever is holding this phone. Hmm, suspicious. Let\'s ask the witnesses.</p><button class="tbl g">Meet the witnesses</button>`);$('.tbl',Mo).onclick=()=>ke(4)},700)});
+}
+
+/* 3c. saksi */
+function saksi(n=0){
+  const s=SAKSI[n],k=n%2?-1:1;S.className='turun';S.innerHTML=judul('Ask around',`Witness ${n+1} of ${SAKSI.length}: make them talk!`)+`<div class="a polaroid" style="left:calc(27*var(--u));top:calc(33*var(--u));width:calc(46*var(--u));transform-origin:50% 0;rotate:${-4*k}deg"><i class="bw" style="background-image:url('${s.foto}')"></i><p style="font-size:calc(4.8*var(--u))">${esc(s.nama)}</p></div>
+  ${px(50,33)}<div class="a" style="left:calc(4*var(--u));right:calc(4*var(--u));top:calc(94*var(--u));display:grid;gap:calc(1.6*var(--u))"><div class="bicara kartu pj" id="kt" aria-live="polite">${esc(s.kata)}</div><div class="pil">${s.pilihan.map((p,i)=>`<button class="tbl b" data-i="${i}">${esc(p.t)}</button>`).join('')}</div></div>`;
+  $$('[data-i]').forEach(b=>b.onclick=()=>{const p=s.pilihan[b.dataset.i];$('#kt').textContent=p.balas;if(!p.benar){goyang($('#kt'));b.classList.add('redup');return}
+    S.classList.add('warna');$('.pil').innerHTML=`<button class="tbl g">${n+1<SAKSI.length?'Next witness':'To the evidence wall'}</button>`;$('.pil button').onclick=()=>n+1<SAKSI.length?saksi(n+1):ke(5)});
+}
+
+/* 4. papan benang merah: titik paku membentuk hati */
+function papan(){
+  const P=[[50,31,-2],[78,9,4],[85,49,3],[50,92,2],[15,49,-3],[22,9,-5]],Y=30;let n=0;
+  const off=()=>Y+Math.max(0,(H()-168)/2);
+  S.innerHTML=judul('Connect us','Tap the photos in order, from 1')+`<div id="pp" class="a" style="left:0;width:100%;height:calc(130*var(--u))">
+   ${FOTO.slice(0,6).map((f,i)=>`<button class="fp polaroid" data-i="${i}" aria-label="Photo ${i+1}, ${esc(f.tulisan)}" style="left:${P[i][0]}%;top:calc(${P[i][1]}*var(--u));--r:${P[i][2]*1.6}deg;--w:-${i*.7}s"><i class="bw" style="background-image:url('${f.foto}')"></i><span class="no">${i+1}</span></button>`).join('')}
+   <div class="a kartu mk" id="ts" style="left:calc(42*var(--u));top:calc(66*var(--u));width:calc(16*var(--u));height:calc(15*var(--u));padding:0;display:grid;place-items:center;font-size:calc(9*var(--u));rotate:-4deg;transition:scale .4s">?</div>
+   <div id="bn"></div>${P.map(p=>px(p[0],p[1]+.6)).join('')}</div><div id="lj" class="a" style="left:0;right:0;bottom:calc(2*var(--u));text-align:center;z-index:6"></div>`;
+  $('#pp').style.top=`calc(${off()}*var(--u))`;
+  const T=P.map(p=>[p[0],p[1]+.6]);
+  const tali=(a,b)=>{$('#bn').insertAdjacentHTML('beforeend',benang(a,b));const e=$('#bn').lastChild;e.animate([{width:0},{width:e.style.width}],{duration:450})};
+  $$('.fp').forEach(b=>b.onclick=async()=>{const i=+b.dataset.i;if(i<n)return;if(i!=n){goyang(b);$('#pj').textContent=`Not yet. Find photo ${n+1} first.`;return}
+    b.classList.add('sdh');if(n)tali(T[n-1],T[n]);n++;$('#pj').textContent=n<6?`${FOTO[i].tulisan}. Now tap photo ${n+1}`:`${FOTO[i].tulisan}. Is that a heart?`;
+    if(n==6){await wait(550);tali(T[5],T[0]);await wait(500);await wait(200);$('#ts').style.scale=1.3;$('#lj').innerHTML='<button class="tbl g">Reveal the thief</button>';$('#lj button').onclick=()=>ke(6)}});
+}
+
+/* 5. pelaku */
+function pelaku(){
+  S.innerHTML=`<div class="a" style="left:0;right:0;top:0;bottom:0;margin:auto;height:calc(160*var(--u));text-align:center">
+   
+   <div class="a poster" style="left:calc(6*var(--u));right:calc(6*var(--u));top:calc(10*var(--u));height:calc(103*var(--u));rotate:-1.6deg"><div style="display:grid;justify-items:center">${hl('Case closed',50)}</div><span class="bar" id="pj" aria-live="polite" style="margin-top:calc(1.6*var(--u));font-size:calc(2.9*var(--u));margin-inline:calc(5*var(--u))">Pull off the cover</span></div>
+   <div class="a" style="left:19%;right:19%;top:calc(37*var(--u));height:calc(66*var(--u));rotate:-1.6deg;background:url('${PELAKU.foto}') center/cover;border:calc(.8*var(--u)) solid #1b1613"></div>
+   <button id="tk" class="a hitam" aria-label="Pull off the cover" style="left:15%;right:15%;top:calc(34.5*var(--u));height:calc(71*var(--u));rotate:1.5deg;font:calc(26*var(--u))/1 Mk;color:#fbf6ea;touch-action:none;z-index:3">?</button>
+   ${px(9,13.5)}${px(91,11)}
+   <div id="cp" class="a cap" style="left:21%;top:calc(86*var(--u));rotate:-9deg;opacity:0;background:#efebe2;mix-blend-mode:normal;z-index:4">Guilty of love</div>
+   <div id="tu" class="a kartu" style="left:calc(9*var(--u));right:calc(9*var(--u));top:calc(107*var(--u));opacity:0;transition:opacity .6s;rotate:1.4deg;z-index:5"><h2 style="font-size:calc(6.6*var(--u));margin-bottom:calc(1*var(--u))">${esc(PELAKU.nama)}</h2>${PELAKU.tuduhan.map(t=>`<p style="line-height:1.15">${esc(t)}</p>`).join('')}<p class="mk" style="font-size:calc(5.6*var(--u));margin-top:calc(1.4*var(--u))">Sentence: ${esc(PELAKU.hukuman)}</p><button class="tbl g" style="margin-top:calc(1.6*var(--u))" disabled>Open the secret letter</button></div></div>`;
+  const k=$('#tk');let t=null,sudah=0;
+  const lepas=async()=>{if(sudah++)return;k.style.transition='transform .8s,opacity .7s .1s';k.style.transform='translate(60%,90%) rotate(35deg)';k.style.opacity=0;k.style.pointerEvents='none';$('#pj').textContent='Every clue points to this face';await wait(700);k.remove();$('#cp').style.opacity=1;$('#cp').animate([{transform:'scale(2.2)',opacity:0},{transform:'scale(1)'}],{duration:260});await wait(500);$('#tu').style.opacity=1;$('#tu button').disabled=false;$('#tu button').onclick=()=>ke(7)};
+  k.onpointerdown=e=>{t=[e.clientX,e.clientY];try{k.setPointerCapture(e.pointerId)}catch{}};k.onpointermove=e=>{if(t&&!sudah){const x=e.clientX-t[0],y=e.clientY-t[1];k.style.transform=`translate(${x}px,${y}px) rotate(${x/18}deg)`;if(Math.hypot(x,y)>26*U())lepas()}};k.onpointerup=()=>{if(!sudah&&t){t=null;k.style.transform=''}};k.onclick=lepas;
+}
+
+/* 6. amplop bergembok */
+function amplop(){
+  const v=BUKTI.map(()=>0),pn=r=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="rotate:${r}deg"><path d="M4 16l8-8 8 8" fill="none" stroke="#1b1613" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  S.innerHTML=judul('Top secret','Enter the 5 numbers from your clues')+`<div id="amp" class="a" style="top:calc(40*var(--u))"><img src="${G.amplop}" alt="Envelope"><div id="isi" style="opacity:0"></div><img id="ttp" src="${G.tutup}" alt=""><button id="gb" class="a" aria-label="Padlock" style="width:34%;left:33%;top:24%"><img src="${G.gembok}" alt=""></button></div>
+   <div id="kd" class="a poster" style="left:calc(3*var(--u));right:calc(3*var(--u));bottom:calc(5*var(--u));padding:0 0 0;rotate:1deg;text-align:center"><div class="roda">${v.map((_,i)=>`<div><button data-i="${i}" data-d="1" aria-label="Digit ${i+1} up">${pn(0)}</button><output>0</output><button data-i="${i}" data-d="9" aria-label="Digit ${i+1} down">${pn(180)}</button></div>`).join('')}</div><button id="ct" class="link">peek at my clues</button></div>`;
+  let ok=0;const cek=async()=>{if(ok||v.join('')!=KODE)return;ok=1;const a=$('#amp');$('#pj').textContent='Click! It\'s open!';$('#kd').style.cssText+=';transition:opacity .4s;opacity:0;pointer-events:none';await wait(250);goyang($('#gb'));await wait(450);a.classList.add('lepas');$('.judul').style.cssText='opacity:0;transition:opacity .6s';await wait(850);a.classList.add('terbuka');await wait(950);const s=$('#isi');s.style.opacity=1;s.animate([{transform:'translateY(20%) scale(.9)',opacity:0},{transform:'translateY(-30%) scale(1)',opacity:1}],{duration:800,fill:'both',easing:'ease-out'});await wait(950);ke(8)};
+  $$('.roda button').forEach(b=>b.onclick=()=>{if(ok)return;const i=+b.dataset.i;v[i]=(v[i]+ +b.dataset.d)%10;$$('.roda output')[i].textContent=v[i];cek()});
+  $('#gb').onclick=()=>{if(!ok)goyang($('#gb'))};
+  $('#ct').onclick=()=>{buka(`<h2>My clues</h2><p>read them from left to right</p><div style="display:flex;justify-content:space-between;gap:calc(2*var(--u));margin:calc(5*var(--u)) 0">${BUKTI.map(b=>`<div style="flex:1;min-width:0"><div style="height:calc(15*var(--u));display:grid;place-items:center"><img src="${b.foto}" alt="${esc(b.nama)}" style="width:auto;max-width:calc(13*var(--u));max-height:calc(14*var(--u))"></div><p class="mk" style="font-size:calc(9*var(--u))">${b.angka}</p></div>`).join('')}</div><button class="tbl">Back to the lock</button>`);$('.tbl',Mo).onclick=tutup};
+}
+
+/* 7. surat */
+function surat(){
+  S.innerHTML=`<div id="srt" class="a"><div></div>${pin('50%','calc(2*var(--u))')}</div><div class="a" style="left:calc(34*var(--u));bottom:calc(12*var(--u));width:calc(26*var(--u));rotate:-62deg;filter:var(--bay)"><img src="${BUKTI[4].foto}" alt=""></div>
+   <div class="a" style="left:calc(3*var(--u));right:calc(3*var(--u));bottom:calc(3*var(--u));display:flex;justify-content:space-between;align-items:center"><button id="mb" class="tbl b">Back</button><div class="lv" id="lv"></div><button id="mj" class="tbl">Next</button></div>`;
+  const e=$('#srt>div'),par=LETTER.trim().split(/\n\s*\n/),hal=[];
+  const buat=()=>{hal.length=0;let kini=`<p class="j">${esc(LETTER_JUDUL)}</p>`;const muat=h=>{e.innerHTML=h;return e.scrollHeight<=e.clientHeight+1};
+    for(const p of par){let kt=p.split(/\s+/),b='';for(const w of kt){const c=b?b+' '+w:w;if(!muat(kini+`<p>${esc(c)}</p>`)){hal.push(kini+(b?`<p>${esc(b)}</p>`:''));kini='';b=w}else b=c}kini+=`<p>${esc(b)}</p>`}
+    const t=`<p class="mk" style="text-align:right;font-size:1.25em">${esc(LETTER_TTD)}</p>`;if(!muat(kini+t)){hal.push(kini);kini=''}hal.push(kini+t)};
+  let i=0;const tampil=()=>{e.innerHTML=hal[i];$('#lv').innerHTML=hal.length>1?hal.map((_,k)=>hati(k<hal.length-i?'#e0353c':'#8a7d72')).join(''):'';$('#lv').setAttribute('aria-label',`Page ${i+1} of ${hal.length}`);$('#mb').style.visibility=i?'':'hidden';$('#mj').textContent=i<hal.length-1?'Next':'Play again'};
+  $('#mb').onclick=()=>{i--;tampil()};$('#mj').onclick=()=>{if(i<hal.length-1){i++;tampil()}else{simpan={l:0,b:[]};catat();ke(0)}};
+  document.fonts.load('16px Surat').then(()=>{if($('#srt>div')!=e)return;const f=parseFloat(getComputedStyle(e).fontSize);let b=[99,f+'px'];for(const k of[1,.95,.9,.86]){const z=Math.max(18,f*k)+'px';e.style.fontSize=z;buat();if(hal.length<b[0])b=[hal.length,z]}e.style.fontSize=b[1];buat();tampil()});
+}
+/* SUMBER FOTO (tidak tampil di halaman)
+Photos under CC BY 2.0, cut out and colour-adjusted:
+Newspaper "The Daily": "The (Mosman) Daily, 1923" by Mosman Library, Flickr https://www.flickr.com/photos/mosmanlibrary/6811811440
+Newspaper on the board: "CA from 1950" by Lindsey Turner, Flickr https://www.flickr.com/photos/theogeo/4542341327
+Polaroid frame: "passing by" by Daniel Gonzalez Fuster, Flickr https://www.flickr.com/photos/dfuster74/6069933777
+Red wool thread (recoloured): "rainbow chocker" by inger maaike, Flickr https://www.flickr.com/photos/ingermaaike2/2168090685
+Crumpled poster paper: "VV_WrinkledPaper_03" by dschmieding, Flickr https://www.flickr.com/photos/36238268@N03/8515180926
+Note paper: "paper" by 19melissa68, Flickr https://www.flickr.com/photos/19melissa68/2616793792
+Letter paper: "9a" by Lauren Jordan, Flickr https://www.flickr.com/photos/laurenjordan/4522166000
+Steel ball pins: "Balls of Steel" by evan p. cordes, Flickr https://www.flickr.com/photos/pheezy/521907607
+Magnifying glass: "1" by Linux Screenshots, Flickr https://www.flickr.com/photos/xmodulo/10077192216
+Envelope: "Cover, India, 1961" by Phoebe Baker, Flickr https://www.flickr.com/photos/phoebe_photo/15809788031
+Train ticket: "IMG_5772.jpg" by Kuruman, Flickr https://www.flickr.com/photos/kuruman/18358966314
+Cup: "read the future" by waferboard, Flickr https://www.flickr.com/photos/waferboard/5165465203
+Rose: "Elle est magnifique cette petite rose !" by julien haler, Flickr https://www.flickr.com/photos/titlap/18132328501
+Camera: "My new toy" by Ramir Tiamzon, Flickr https://www.flickr.com/photos/90678103@N00/4085680727
+Witness 1: "Is that a cat or a mop?" by Don DeBold, Flickr https://www.flickr.com/photos/ddebold/3440442343
+Witness 2: "Cherry Blossoms and Toy Poodle(桜とトイプードル)" by Osamu Uchida, Flickr https://www.flickr.com/photos/13975275@N00/5581770799
+Witness 3: "Panzon" by Manuel Cernuda, Flickr https://www.flickr.com/photos/melkorcete/50594857
+Sample thief photo: "Diva named Sushi ..." by jinterwas, Flickr https://www.flickr.com/photos/jinterwas/6036733604
+Sample torn photo: "Izzy and Spooky" by John Lester, Flickr https://www.flickr.com/photos/pathfinderlinden/207320225
+Sample photo 1: "IMG_2499" by Paolo Attivissimo, Flickr https://www.flickr.com/photos/paoloattivissimo/6928984625
+Sample photo 2: "Strawberry & Ice cream Sundae 2010-07-11" by looopeeelisa, Flickr https://www.flickr.com/photos/loopygirl/4799177507
+Sample photo 3: "Traditional healthy goodies at Bath" by Andrew Girdwood, Flickr https://www.flickr.com/photos/wyrdo/8502586487
+Sample photo 4: "Verde" by Daniel Filgueiras, Flickr https://www.flickr.com/photos/drfilgueiras/5580315381
+Sample photo 6: "JUST NOT IN THE CARDS" by marc falardeau, Flickr https://www.flickr.com/photos/49889874@N05/5584796431
+Public domain photos (CC0) from Smithsonian Open Access:
+Badge: Badge, "Pinkerton National Detective Agent, New York" https://n2t.net/ark:/65665/ng49ca746a9-9c52-704b-e053-15f76fa0b4fa
+Padlock: Lever pouch padlock https://postalmuseum.si.edu/object/npm_1992.2002.820
+Key: Hunneman Engine House Keys https://n2t.net/ark:/65665/ng49ca746ad-2194-704b-e053-15f76fa0b4fa
+Stamp handle: Grid cancellation handstamp https://postalmuseum.si.edu/object/npm_1992.2002.872
+Seal: Post Office seal https://postalmuseum.si.edu/object/npm_2011.2004.13
+Notebook: Overland Mail employee's notebook https://postalmuseum.si.edu/object/npm_1990.0564.1
+The fingerprints are drawn with code. The fingerprints belong to no real person.
+*/
+S.style.height='100%';
+Promise.race([Promise.all(['HL','SL','Nt','Mk','Surat'].map(f=>document.fonts.load('16px '+f))),wait(2500)]).finally(()=>{{lanjut=L[simpan.l]&&simpan.l>0?{l:simpan.l,b:[...simpan.b]}:null;simpan={l:0,b:[]};ke(0)}});
+}
+</script></body></html>
